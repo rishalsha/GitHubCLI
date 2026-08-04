@@ -66,6 +66,7 @@ ghcli --auth
 | `d`                 | Clone the selected repository               |
 | `r`                 | Add remote (prompts for `git init` if needed)|
 | `i`                 | Initialize git in current directory         |
+| `a`                 | Stage all changes (`git add .`)             |
 | `m`                 | Commit staged/working tree changes          |
 | `p`                 | Push commits to remote                      |
 | `Enter` / `o` / `b` | Open selected repository in web browser     |

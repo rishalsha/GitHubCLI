@@ -247,6 +247,24 @@ async fn run_app(
                                     app.mode = AppMode::InitGitConfirmation;
                                 }
                             }
+                            KeyCode::Char('a') => {
+                                if !github::is_git_repo() {
+                                    app.mode = AppMode::Error(
+                                        "Not a git repository. Press 'i' to initialize git first.".into(),
+                                    );
+                                } else {
+                                    match github::git_add_all() {
+                                        Ok(_) => {
+                                            app.mode = AppMode::Message(
+                                                "Staged all changes with 'git add .'!".into(),
+                                            );
+                                        }
+                                        Err(e) => {
+                                            app.mode = AppMode::Error(e.to_string());
+                                        }
+                                    }
+                                }
+                            }
                             KeyCode::Char('m') => {
                                 if !github::is_git_repo() {
                                     app.mode = AppMode::Error(
