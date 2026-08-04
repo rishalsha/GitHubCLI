@@ -334,3 +334,106 @@ pub fn is_git_repo() -> bool {
         Err(_) => false,
     }
 }
+
+pub fn get_current_branch() -> Result<String, Box<dyn std::error::Error>> {
+    let output = std::process::Command::new("git")
+        .arg("rev-parse")
+        .arg("--abbrev-ref")
+        .arg("HEAD")
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .output()?;
+
+    if !output.status.success() {
+        let err_msg = String::from_utf8_lossy(&output.stderr);
+        return Err(format!("Failed to get current branch: {}", err_msg).into());
+    }
+
+    let branch = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    if branch.is_empty() || branch == "HEAD" {
+        Ok("main".to_string())
+    } else {
+        Ok(branch)
+    }
+}
+
+pub fn git_commit(message: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let msg = message.trim();
+    if msg.is_empty() {
+        return Err("Commit message cannot be empty.".into());
+    }
+
+    git_add_all()?;
+
+    let mut cmd = std::process::Command::new("git");
+    cmd.arg("commit");
+    cmd.arg("-m");
+    cmd.arg(msg);
+
+    let output = cmd
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::piped())
+        .output()?;
+
+    if !output.status.success() {
+        let err_msg = String::from_utf8_lossy(&output.stderr);
+        if err_msg.to_lowercase().contains("nothing to commit") {
+            return Err("Nothing to commit (working tree clean).".into());
+        }
+        return Err(format!("Git commit failed: {}", err_msg).into());
+    }
+
+    Ok(())
+}
+
+pub fn git_push(token: &str, remote_name: &str, branch_name: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let remote = if remote_name.trim().is_empty() { "origin" } else { remote_name.trim() };
+    let branch = if branch_name.trim().is_empty() { "main" } else { branch_name.trim() };
+
+    let get_url_output = std::process::Command::new("git")
+        .arg("remote")
+        .arg("get-url")
+        .arg(remote)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .output();
+
+    let push_target = if let Ok(out) = get_url_output {
+        if out.status.success() {
+            let url = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            if !token.is_empty() && url.starts_with("https://") && !url.contains('@') {
+                url.replace("https://", &format!("https://{}@", token))
+            } else {
+                remote.to_string()
+            }
+        } else {
+            remote.to_string()
+        }
+    } else {
+        remote.to_string()
+    };
+
+    let mut cmd = std::process::Command::new("git");
+    cmd.arg("push");
+    cmd.arg("-u");
+    cmd.arg(&push_target);
+    cmd.arg(branch);
+
+    let output = cmd
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::piped())
+        .output()?;
+
+    if !output.status.success() {
+        let err_msg = String::from_utf8_lossy(&output.stderr);
+        let safe_err = if !token.is_empty() {
+            err_msg.replace(token, "***")
+        } else {
+            err_msg.to_string()
+        };
+        return Err(format!("Git push failed: {}", safe_err).into());
+    }
+
+    Ok(())
+}
+

@@ -14,6 +14,9 @@ pub enum AppMode {
     InitGitConfirmation,
     InitGitGitignoreReview,
     PromptInitGit { remote_name: String, clone_url: String },
+    CommittingMessage,
+    PushingRemoteName,
+    PushingBranchName { remote_name: String },
     Error(String),
     Message(String),
 }

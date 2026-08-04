@@ -37,6 +37,12 @@ pub fn ui(f: &mut Frame, app: &mut App) {
         AppMode::InitGitConfirmation => draw_init_git_confirmation_popup(f),
         AppMode::InitGitGitignoreReview => draw_init_git_gitignore_review_popup(f, app),
         AppMode::PromptInitGit { remote_name, .. } => draw_prompt_init_git_popup(f, remote_name),
+        AppMode::CommittingMessage => draw_commit_message_popup(f, app),
+        AppMode::PushingRemoteName => draw_push_remote_name_popup(f, app),
+        AppMode::PushingBranchName { remote_name } => {
+            let r_name = remote_name.clone();
+            draw_push_branch_name_popup(f, app, &r_name);
+        }
         _ => {}
     }
 }
@@ -53,6 +59,10 @@ fn draw_footer(f: &mut Frame, area: Rect) {
         Span::raw(": add remote  |  "),
         Span::styled("i", Style::default().add_modifier(Modifier::BOLD)),
         Span::raw(": init git  |  "),
+        Span::styled("m", Style::default().add_modifier(Modifier::BOLD)),
+        Span::raw(": commit  |  "),
+        Span::styled("p", Style::default().add_modifier(Modifier::BOLD)),
+        Span::raw(": push  |  "),
         Span::styled("Enter/o/b", Style::default().add_modifier(Modifier::BOLD).fg(Color::Cyan)),
         Span::raw(": open browser  |  "),
         Span::styled("x/Del", Style::default().add_modifier(Modifier::BOLD).fg(Color::Red)),
@@ -137,6 +147,8 @@ fn draw_details_pane(f: &mut Frame, app: &mut App, area: Rect) {
             Line::from(vec![Span::styled(" d / Enter ", Style::default().add_modifier(Modifier::BOLD).bg(Color::DarkGray)), Span::raw(" Clone repository")]),
             Line::from(vec![Span::styled(" r ", Style::default().add_modifier(Modifier::BOLD).bg(Color::DarkGray)), Span::raw(" Add as git remote")]),
             Line::from(vec![Span::styled(" i ", Style::default().add_modifier(Modifier::BOLD).bg(Color::DarkGray)), Span::raw(" Initialize git in current directory")]),
+            Line::from(vec![Span::styled(" m ", Style::default().add_modifier(Modifier::BOLD).bg(Color::DarkGray)), Span::raw(" Commit changes")]),
+            Line::from(vec![Span::styled(" p ", Style::default().add_modifier(Modifier::BOLD).bg(Color::DarkGray)), Span::raw(" Push commits to remote")]),
             Line::from(vec![Span::styled(" o / b ", Style::default().add_modifier(Modifier::BOLD).bg(Color::DarkGray)), Span::raw(" Open in browser")]),
             Line::from(vec![Span::styled(" x / Del ", Style::default().add_modifier(Modifier::BOLD).bg(Color::DarkGray)), Span::styled(" Delete repository", Style::default().fg(Color::Red))]),
         ];
@@ -444,6 +456,89 @@ fn draw_init_git_gitignore_review_popup(f: &mut Frame, app: &App) {
         .block(block);
 
     f.render_widget(p, area);
+}
+
+fn draw_commit_message_popup(f: &mut Frame, app: &mut App) {
+    let block = Block::default()
+        .title("Commit Changes (git commit)")
+        .borders(Borders::ALL)
+        .style(Style::default().fg(Color::Yellow));
+
+    let area = centered_rect(60, 20, f.area());
+    f.render_widget(Clear, area);
+
+    let text = format!(
+        "Commit Message: {}\n\nPress Enter to stage & commit changes, Esc to cancel.",
+        app.input.value()
+    );
+    let p = Paragraph::new(text)
+        .wrap(Wrap { trim: true })
+        .block(block);
+
+    f.render_widget(p, area);
+
+    f.set_cursor_position((
+        area.x + 1 + app.input.cursor() as u16 + 16,
+        area.y + 1,
+    ));
+}
+
+fn draw_push_remote_name_popup(f: &mut Frame, app: &mut App) {
+    let block = Block::default()
+        .title("Push to Remote (default: origin)")
+        .borders(Borders::ALL)
+        .style(Style::default().fg(Color::Yellow));
+
+    let area = centered_rect(50, 20, f.area());
+    f.render_widget(Clear, area);
+
+    let text = format!(
+        "Remote: {}\n\nPress Enter to proceed. Default is 'origin'.",
+        app.input.value()
+    );
+    let p = Paragraph::new(text)
+        .wrap(Wrap { trim: true })
+        .block(block);
+
+    f.render_widget(p, area);
+
+    f.set_cursor_position((
+        area.x + 1 + app.input.cursor() as u16 + 8,
+        area.y + 1,
+    ));
+}
+
+fn draw_push_branch_name_popup(f: &mut Frame, app: &mut App, remote_name: &str) {
+    let block = Block::default()
+        .title(format!("Push to Remote '{}'", remote_name))
+        .borders(Borders::ALL)
+        .style(Style::default().fg(Color::Yellow));
+
+    let area = centered_rect(50, 20, f.area());
+    f.render_widget(Clear, area);
+
+    let branch_display = if app.input.value().trim().is_empty() {
+        "main"
+    } else {
+        app.input.value().trim()
+    };
+
+    let text = format!(
+        "Branch: {}\n\nPress Enter to push to '{}/{}', Esc to cancel.",
+        app.input.value(),
+        remote_name,
+        branch_display
+    );
+    let p = Paragraph::new(text)
+        .wrap(Wrap { trim: true })
+        .block(block);
+
+    f.render_widget(p, area);
+
+    f.set_cursor_position((
+        area.x + 1 + app.input.cursor() as u16 + 8,
+        area.y + 1,
+    ));
 }
 fn centered_rect(percent_x: u16, percent_y: u16, r: Rect) -> Rect {
     let popup_layout = Layout::default()

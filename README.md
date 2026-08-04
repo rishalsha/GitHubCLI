@@ -65,6 +65,9 @@ ghcli --auth
 | `c`                 | Create a new repository                     |
 | `d`                 | Clone the selected repository               |
 | `r`                 | Add remote (prompts for `git init` if needed)|
+| `i`                 | Initialize git in current directory         |
+| `m`                 | Commit staged/working tree changes          |
+| `p`                 | Push commits to remote                      |
 | `Enter` / `o` / `b` | Open selected repository in web browser     |
 | `x` / `Del`         | Delete selected repository                  |
 | `q`                 | Quit application                            |

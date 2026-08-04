@@ -247,6 +247,26 @@ async fn run_app(
                                     app.mode = AppMode::InitGitConfirmation;
                                 }
                             }
+                            KeyCode::Char('m') => {
+                                if !github::is_git_repo() {
+                                    app.mode = AppMode::Error(
+                                        "Not a git repository. Press 'i' to initialize git first.".into(),
+                                    );
+                                } else {
+                                    app.mode = AppMode::CommittingMessage;
+                                    app.input.reset();
+                                }
+                            }
+                            KeyCode::Char('p') => {
+                                if !github::is_git_repo() {
+                                    app.mode = AppMode::Error(
+                                        "Not a git repository. Press 'i' to initialize git first.".into(),
+                                    );
+                                } else {
+                                    app.mode = AppMode::PushingRemoteName;
+                                    app.input.reset();
+                                }
+                            }
                             KeyCode::Enter | KeyCode::Char('o') | KeyCode::Char('b') => {
                                 app.open_selected_repo_in_browser();
                             }
@@ -519,6 +539,82 @@ async fn run_app(
                                 app.input.reset();
                             }
                             _ => {}
+                        }
+                    }
+                }
+                AppMode::CommittingMessage => {
+                    if let Event::Key(key) = event {
+                        match key.code {
+                            KeyCode::Enter => {
+                                let msg = app.input.value().trim().to_string();
+                                app.input.reset();
+                                match github::git_commit(&msg) {
+                                    Ok(_) => {
+                                        app.mode = AppMode::Message("Committed changes successfully!".into());
+                                    }
+                                    Err(e) => {
+                                        app.mode = AppMode::Error(e.to_string());
+                                    }
+                                }
+                            }
+                            KeyCode::Esc => {
+                                app.mode = AppMode::Normal;
+                                app.input.reset();
+                            }
+                            _ => {
+                                app.input.handle_event(&Event::Key(key));
+                            }
+                        }
+                    }
+                }
+                AppMode::PushingRemoteName => {
+                    if let Event::Key(key) = event {
+                        match key.code {
+                            KeyCode::Enter => {
+                                let remote = app.input.value().trim().to_string();
+                                let remote_name = if remote.is_empty() { "origin".to_string() } else { remote };
+                                app.input.reset();
+                                let default_branch = github::get_current_branch().unwrap_or_else(|_| "main".to_string());
+                                app.input = tui_input::Input::new(default_branch);
+                                app.mode = AppMode::PushingBranchName { remote_name };
+                            }
+                            KeyCode::Esc => {
+                                app.mode = AppMode::Normal;
+                                app.input.reset();
+                            }
+                            _ => {
+                                app.input.handle_event(&Event::Key(key));
+                            }
+                        }
+                    }
+                }
+                AppMode::PushingBranchName { ref remote_name } => {
+                    if let Event::Key(key) = event {
+                        match key.code {
+                            KeyCode::Enter => {
+                                let branch = app.input.value().trim().to_string();
+                                let branch_name = if branch.is_empty() { "main".to_string() } else { branch };
+                                let remote_name = remote_name.clone();
+                                app.input.reset();
+                                match github::git_push(&app.github.token, &remote_name, &branch_name) {
+                                    Ok(_) => {
+                                        app.mode = AppMode::Message(format!(
+                                            "Pushed successfully to {}/{}!",
+                                            remote_name, branch_name
+                                        ));
+                                    }
+                                    Err(e) => {
+                                        app.mode = AppMode::Error(e.to_string());
+                                    }
+                                }
+                            }
+                            KeyCode::Esc => {
+                                app.mode = AppMode::Normal;
+                                app.input.reset();
+                            }
+                            _ => {
+                                app.input.handle_event(&Event::Key(key));
+                            }
                         }
                     }
                 }
