@@ -78,7 +78,7 @@ fn draw_footer(f: &mut Frame, area: Rect) {
     let p = Paragraph::new(Line::from(footer_text))
         .alignment(ratatui::layout::Alignment::Center)
         .wrap(ratatui::widgets::Wrap { trim: true })
-        .style(Style::default().fg(Color::DarkGray));
+        .style(Style::default().fg(Color::White));
 
     f.render_widget(p, area);
 }
